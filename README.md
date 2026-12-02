@@ -1,6 +1,6 @@
 # 💳 Credit Risk Analysis: Analisis Risiko Gagal Bayar Pinjaman
 
-Proyek analisis data end-to-end untuk mengidentifikasi kelompok peminjam yang paling berisiko gagal bayar, menggunakan dataset **Credit Risk Dataset** (Kaggle) yang berisi 32.409 pinjaman setelah pembersihan.
+Proyek analisis data end-to-end untuk mengidentifikasi kelompok peminjam yang paling berisiko gagal bayar, menggunakan dataset [**Credit Risk Dataset** (Kaggle)](https://www.kaggle.com/datasets/laotse/credit-risk-dataset) yang berisi 32.409 pinjaman setelah pembersihan.
 
 * * *
 
@@ -166,7 +166,7 @@ Laporan lengkap: 👉 [**Kesimpulan Bisnis & Rekomendasi (docs/kesimpulan_bisnis
    cd credit-risk-analysis
    ```
 
-2. **Siapkan Dataset Mentah**: unduh *Credit Risk Dataset* dari Kaggle, lalu simpan sebagai `data_raw/credit_risk_dataset.csv` (folder `data_raw/` tidak disertakan di repositori).
+2. **Siapkan Dataset Mentah**: unduh [*Credit Risk Dataset* dari Kaggle](https://www.kaggle.com/datasets/laotse/credit-risk-dataset), lalu simpan sebagai `data_raw/credit_risk_dataset.csv` (folder `data_raw/` tidak disertakan di repositori).
 
 3. **Jalankan Pembersihan Data & Pembuatan Database**:
 
