@@ -21,15 +21,17 @@ Temuan analisis diuji dengan membagi data menjadi dua sub-kelompok acak, lalu me
 | Default rate grade E (%) | 62,24 | 70,04 | ±6,8 | ❌ TIDAK STABIL |
 | Default rate grade F (%) | 72,00 | 66,67 | ±13,2 | ✅ STABIL |
 | Default rate grade G (%) | 100,00 | 92,31 | ±7,7 | ✅ STABIL |
-| LTI < 30% (%) | 15,30 | 15,11 | ±5,0 | ✅ STABIL |
-| LTI ≥ 30% (%) | 65,35 | 66,03 | ±5,0 | ✅ STABIL |
+| LTI ≤ 30% (%) | 15,41 | 15,32 | ±5,0 | ✅ STABIL |
+| LTI > 30% (%) | 70,46 | 70,35 | ±5,0 | ✅ STABIL |
 | RENT + income < 30k (%) | 53,59 | 56,20 | ±5,0 | ✅ STABIL |
 | Riwayat gagal Y (%) | 38,09 | 37,34 | ±5,0 | ✅ STABIL |
 | Riwayat gagal N (%) | 18,35 | 18,64 | ±5,0 | ✅ STABIL |
+| Riwayat gagal Y, grade C–G (%) | 38,09 | 37,34 | ±5,0 | ✅ STABIL |
+| Riwayat gagal N, grade C–G (%) | 38,57 | 38,60 | ±5,0 | ✅ STABIL |
 | Grade D–G: % portofolio | 15,29 | 14,59 | ±5,0 | ✅ STABIL |
 | Grade D–G: % dari gagal bayar | 42,37 | 41,80 | ±5,0 | ✅ STABIL |
 
-**Kesimpulan: 14 dari 15 metrik kunci STABIL.**
+**Kesimpulan: 16 dari 17 metrik kunci STABIL.**
 
 * * *
 
@@ -37,12 +39,12 @@ Temuan analisis diuji dengan membagi data menjadi dua sub-kelompok acak, lalu me
 
 ### ✅ Temuan utama bertahan
 
-Seluruh **klaim inti laporan** terbukti konsisten di kedua sub-kelompok:
+Seluruh **temuan inti laporan** konsisten di kedua sub-kelompok:
 
 1. **Grade adalah pemisah terkuat** — urutan risiko A → G terjaga penuh, dan "tepi jurang" grade C→D tetap ada (20,09% → 60,68% di test).
-2. **Titik melonjak LTI tetap di 30%** — selisih LTI < 30% vs ≥ 30% sebesar **50,3 poin** di train dan **50,9 poin** di test. Ini temuan paling kuat dan paling stabil.
+2. **Risiko tetap melonjak di atas LTI 30%** — selisih LTI ≤ 30% vs > 30% sekitar **55 poin** di train maupun test. Ini temuan paling kuat dan paling stabil.
 3. **Segmen RENT + <30k tetap #1** — 53,59% vs 56,20%, selisih hanya 2,6 poin.
-4. **Riwayat gagal bayar melipatgandakan risiko ~2x** — 38,09/18,35 = 2,08x (train) dan 37,34/18,64 = 2,01x (test). Sangat konsisten.
+4. **Riwayat gagal bayar tidak menambah risiko pada grade yang sebanding** — di semua pinjaman tampak ~2x (2,08x di train, 2,00x di test), tetapi di grade C–G hasilnya hampir sama: 38,09% vs 38,57% (train) dan 37,34% vs 38,60% (test). Semua peminjam dengan riwayat gagal bayar memang ada di grade C–G.
 5. **Grade D–G menyumbang ~42% gagal bayar** dari ~15% portofolio — 42,37% vs 41,80%.
 
 ### ⚠️ Satu temuan tidak stabil: grade E

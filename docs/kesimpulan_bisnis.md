@@ -100,9 +100,8 @@ Risiko turun konsisten seiring naiknya pendapatan — peminjam <30k berisiko **5
 | 31–40% | 2.700 | **68,89%** |
 | >40% | 1.118 | 74,15% |
 
-- **Risiko melonjak tepat di atas LTI 30%.** Pinjaman dengan LTI 30% gagal bayar **24,11%**, sedangkan LTI 31% **68,62%**. Batasnya adalah "di atas 30%", bukan "mulai 30%". *(Query 10, 10b)*
+- **Risiko melonjak tepat di atas LTI 30%.** Pinjaman dengan LTI 30% gagal bayar **24,11%**, sedangkan LTI 31% **68,62%**. Batasnya adalah "di atas 30%", bukan "mulai 30%". *(Query 5, 5b, 10)*
 - **Lonjakan terbesarnya ada pada penyewa**: dari 20,21% menjadi 100% (2.339 dari 2.339 pinjaman). Pada peminjam yang bukan penyewa, kenaikannya dari 10,73% menjadi 23,66%. *(Query 11, 11b)*
-- Bin 0,30 pada Query 5b (39,52%) mencampur LTI 28% sampai 32%, jadi tidak dipakai untuk menentukan batas.
 
 **Riwayat gagal bayar sebelumnya:**
 
@@ -192,7 +191,7 @@ Semua peminjam dengan riwayat gagal bayar ada di grade C–G, yang memang lebih 
 6. **Belum ada validasi data luar** — temuan perlu diuji pada portofolio baru sebelum dijadikan kebijakan produksi.
 7. **Dataset mungkin sebagian disimulasikan** — tiga kelompok gagal bayar 100% tanpa kecuali: 2.339 penyewa dengan LTI di atas 30%, 572 peminjam KPR grade D–G untuk konsolidasi utang atau medis, dan 445 penyewa grade D–G untuk konsolidasi utang *(Query 20)*. Pola sesempurna ini jarang ada di data nyata.
 
-**Langkah lanjutan (Fase 6 — selesai):** uji stabilitas temuan dengan *train/test split* 70/30 dilakukan di [`scripts/stability_check.py`](../scripts/stability_check.py) — **14 dari 15 metrik kunci terbukti stabil** (hanya grade E yang menyimpang karena sampel kecil). Uji ini mengukur konsistensi antar sampel acak, bukan membuktikan sebab-akibat. Hasil lengkap: [`docs/uji_stabilitas.md`](uji_stabilitas.md). Laporan ini juga sudah didokumentasikan di README dan portofolio dipublikasikan.
+**Langkah lanjutan (Fase 6 — selesai):** uji stabilitas temuan dengan *train/test split* 70/30 dilakukan di [`scripts/stability_check.py`](../scripts/stability_check.py) — **16 dari 17 metrik kunci terbukti stabil** (hanya grade E yang menyimpang karena sampel kecil). Uji ini mengukur konsistensi antar sampel acak, bukan membuktikan sebab-akibat. Hasil lengkap: [`docs/uji_stabilitas.md`](uji_stabilitas.md). Laporan ini juga sudah didokumentasikan di README dan portofolio dipublikasikan.
 
 * * *
 

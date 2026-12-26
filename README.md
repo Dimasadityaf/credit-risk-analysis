@@ -114,7 +114,7 @@ credit-risk-analysis/
 │   ├── apps-script/
 │   │   ├── Code.gs             # Logika server dashboard
 │   │   └── index.html          # Tampilan dashboard
-│   └── screenshoot_dashboard.jpg   # Tangkapan layar dashboard
+│   └── screenshot_dashboard.jpg    # Tangkapan layar dashboard
 └── docs/
     ├── laporan_bisnis.pdf      # Laporan bisnis (10 halaman)
     ├── laporan_bisnis.pptx     # Sumber laporan, bisa diedit
@@ -129,7 +129,7 @@ Dashboard dipublikasikan sebagai web app Google Apps Script dan dapat diakses me
 
 🔗 **[Live Interactive Dashboard](https://script.google.com/macros/s/AKfycbyKCTMJhE2ylDZ4no0P_csDjuMttsZsWC6EtzNj2hPJco_MzQ-nRZuXRjXFYIRxh4JC/exec)**
 
-[![Credit Risk Dashboard](dashboard/screenshoot_dashboard.jpg)](dashboard/screenshoot_dashboard.jpg)
+[![Credit Risk Dashboard](dashboard/screenshot_dashboard.jpg)](dashboard/screenshot_dashboard.jpg)
 
 ### 📌 Ringkasan KPI Utama
 
@@ -161,7 +161,7 @@ Versi ringkas: 👉 [**Laporan Bisnis 10 Halaman (PDF)**](docs/laporan_bisnis.pd
 
 **Rekomendasi prioritas** (9 rekomendasi lengkap di laporan rinci): tegakkan batas **LTI maksimal 30%** mulai dari penyewa, tinjau ulang penyaluran **grade D–G**, wajibkan verifikasi ekstra untuk **RENT + <30k**, dan gunakan **skor risiko gabungan** (grade + LTI + status rumah) untuk *risk-based pricing*.
 
-> **Uji stabilitas (Fase 6):** metrik kunci dibandingkan dengan *train/test split* 70/30, dan **14 dari 15 metrik stabil**. Uji ini mengukur konsistensi antar sampel acak, bukan sebab-akibat. Rincian di [**docs/uji_stabilitas.md**](docs/uji_stabilitas.md).
+> **Uji stabilitas (Fase 6):** metrik kunci dibandingkan dengan *train/test split* 70/30, dan **16 dari 17 metrik stabil**. Uji ini mengukur konsistensi antar sampel acak, bukan sebab-akibat. Rincian di [**docs/uji_stabilitas.md**](docs/uji_stabilitas.md).
 
 > **Batas data:** beberapa pola terlalu sempurna untuk data nyata (misalnya 2.339 dari 2.339 penyewa dengan LTI di atas 30% gagal bayar), jadi dataset ini mungkin sebagian disimulasikan.
 
@@ -176,7 +176,7 @@ Versi ringkas: 👉 [**Laporan Bisnis 10 Halaman (PDF)**](docs/laporan_bisnis.pd
    cd credit-risk-analysis
    ```
 
-2. **Siapkan Dataset Mentah**: unduh [*Credit Risk Dataset* dari Kaggle](https://www.kaggle.com/datasets/laotse/credit-risk-dataset), lalu simpan sebagai `data_raw/credit_risk_dataset.csv` (folder `data_raw/` tidak disertakan di repositori).
+2. **Siapkan Dataset Mentah** (opsional, hanya untuk mengulang pembersihan dari awal): unduh [*Credit Risk Dataset* dari Kaggle](https://www.kaggle.com/datasets/laotse/credit-risk-dataset), lalu simpan sebagai `data_raw/credit_risk_dataset.csv` (folder `data_raw/` tidak disertakan di repositori).
 
 3. **Jalankan Pembersihan Data & Pembuatan Database**:
 
@@ -185,7 +185,7 @@ Versi ringkas: 👉 [**Laporan Bisnis 10 Halaman (PDF)**](docs/laporan_bisnis.pd
    python scripts/clean_data.py
    ```
 
-   *Skrip ini menghasilkan `data/credit_risk_clean.csv` dan database `data/credit_risk.db` dengan tabel `credit_risk`. Keluaran yang benar: baris akhir 32.409.*
+   *Skrip ini membuat database `data/credit_risk.db` dengan tabel `credit_risk`. Bila data mentah tersedia, `data/credit_risk_clean.csv` dibuat ulang; bila tidak, skrip memakai CSV bersih yang sudah ada di repo. Keluaran yang benar: 32.409 baris.*
 
 4. **Jalankan Query SQL**: gunakan CLI SQLite atau ekstensi DB Browser/DBeaver untuk menjalankan skrip di folder `sql/`:
 
@@ -201,7 +201,7 @@ Versi ringkas: 👉 [**Laporan Bisnis 10 Halaman (PDF)**](docs/laporan_bisnis.pd
    python scripts/stability_check.py
    ```
 
-   *Membagi data 70/30 (seed tetap) dan membandingkan metrik kunci. Hasil yang diharapkan: 14 dari 15 metrik stabil — lihat [`docs/uji_stabilitas.md`](docs/uji_stabilitas.md).*
+   *Membagi data 70/30 (seed tetap) dan membandingkan metrik kunci. Hasil yang diharapkan: 16 dari 17 metrik stabil — lihat [`docs/uji_stabilitas.md`](docs/uji_stabilitas.md).*
 
 * * *
 

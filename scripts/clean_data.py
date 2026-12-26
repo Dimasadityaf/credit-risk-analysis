@@ -2,6 +2,8 @@
 Bersihkan credit_risk_dataset.csv
 
 Input : data_raw/credit_risk_dataset.csv
+        Bila file ini tidak ada (misalnya baru clone), database dibuat dari
+        data/credit_risk_clean.csv yang sudah tersedia di repo.
 Output: data/credit_risk_clean.csv  (untuk Google Sheets / Apps Script)
         data/credit_risk.db         (SQLite, tabel: credit_risk, untuk query SQL)
 
@@ -16,6 +18,13 @@ ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data_raw" / "credit_risk_dataset.csv"
 OUT_CSV = ROOT / "data" / "credit_risk_clean.csv"
 OUT_DB = ROOT / "data" / "credit_risk.db"
+
+if not RAW.exists():
+    df = pd.read_csv(OUT_CSV)
+    with sqlite3.connect(OUT_DB) as con:
+        df.to_sql("credit_risk", con, if_exists="replace", index=False)
+    print(f"Data mentah tidak ada. Database dibuat dari {OUT_CSV.name}: {len(df)} baris")
+    raise SystemExit
 
 df = pd.read_csv(RAW)
 rows_raw = len(df)

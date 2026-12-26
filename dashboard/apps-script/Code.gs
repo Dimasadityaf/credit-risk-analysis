@@ -21,7 +21,7 @@ const CONFIG = Object.freeze({
   SHEET_NAME: 'credit_risk_clean',
   CACHE_TTL_SECONDS: 300, // cache hasil agregasi (5 menit)
   MEMORY_TTL_MS: 60 * 1000, // cache baris mentah di memori instance warm
-  CACHE_VERSION: 'v4' // ubah angka ini untuk memaksa hitung ulang setelah perbaikan
+  CACHE_VERSION: 'v5' // ubah angka ini untuk memaksa hitung ulang setelah perbaikan
 });
 
 const COLUMNS = Object.freeze({
@@ -333,11 +333,11 @@ function kpiFrom_(stats) {
     loans: stats.loans,
     defaults: stats.defaults,
     portfolio: Math.round(stats.amount),
-    defaultRate: round2_(stats.loans ? (stats.defaults / stats.loans) * 100 : 0),
-    avgRate: round2_(stats.rateCount ? stats.rateSum / stats.rateCount : 0),
+    defaultRate: round4_(stats.loans ? (stats.defaults / stats.loans) * 100 : 0),
+    avgRate: round4_(stats.rateCount ? stats.rateSum / stats.rateCount : 0),
     avgLoan: Math.round(stats.loans ? stats.amount / stats.loans : 0),
-    avgLti: round2_(stats.pctCount ? (stats.pctSum / stats.pctCount) * 100 : 0),
-    highRiskShare: round2_(stats.pctCount ? (stats.highRisk / stats.pctCount) * 100 : 0)
+    avgLti: round4_(stats.pctCount ? (stats.pctSum / stats.pctCount) * 100 : 0),
+    highRiskShare: round4_(stats.pctCount ? (stats.highRisk / stats.pctCount) * 100 : 0)
   };
 }
 
@@ -351,7 +351,7 @@ function finalizeOrdered_(map, order) {
         loans: s.loans,
         defaults: s.defaults,
         amount: Math.round(s.amount),
-        rate: round2_(s.loans ? (s.defaults / s.loans) * 100 : 0)
+        rate: round4_(s.loans ? (s.defaults / s.loans) * 100 : 0)
       };
     });
 }
@@ -376,7 +376,7 @@ function buildMatrix_(map) {
       band: band,
       loans: s.loans,
       defaults: s.defaults,
-      rate: round2_(s.loans ? (s.defaults / s.loans) * 100 : 0)
+      rate: round4_(s.loans ? (s.defaults / s.loans) * 100 : 0)
     });
   });
 
@@ -438,7 +438,11 @@ function toText_(value) {
   return value === null || value === undefined ? '' : String(value).trim().toUpperCase();
 }
 
-function round2_(value) {
-  return Math.round(value * 100) / 100;
+/**
+ * Simpan 4 desimal; tampilan yang membulatkan. Bila dibulatkan ke 2 desimal di
+ * sini, 59,0495% menjadi 59,05% lalu tampil 59,1% (seharusnya 59,0%).
+ */
+function round4_(value) {
+  return Math.round(value * 10000) / 10000;
 }
 

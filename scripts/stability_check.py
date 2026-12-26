@@ -5,7 +5,7 @@ Membagi dataset menjadi dua sub-kelompok acak (train 70% / test 30%) dengan
 seed tetap, lalu membandingkan metrik kunci di kedua kelompok. Temuan dianggap
 STABIL bila seluruh metrik tetap dalam rentang yang sama di kedua kelompok.
 
-Keluaran: tabel perbandingan di stdout (markdown) + data/ stability_check.json
+Keluaran: tabel perbandingan di stdout (markdown) + data/stability_check.json
 """
 
 import json
@@ -14,7 +14,9 @@ from pathlib import Path
 
 import pandas as pd
 
-DB_PATH = Path("data/credit_risk.db")
+ROOT = Path(__file__).resolve().parent.parent
+DB_PATH = ROOT / "data" / "credit_risk.db"
+OUT_JSON = ROOT / "data" / "stability_check.json"
 SPLIT_SEED = 42
 TRAIN_RATIO = 0.70
 # Toleransi selisih (poin persentase) yang masih dianggap stabil
@@ -45,23 +47,32 @@ def metrics(df: pd.DataFrame) -> dict:
         df.groupby("loan_grade")["loan_status"].mean().mul(100).round(2).to_dict()
     )
 
-    # 2. LTI: band <30% vs >=30% (klaim: risiko melonjak di titik 30%)
-    low = df[df["loan_percent_income"] < 0.30]
-    high = df[df["loan_percent_income"] >= 0.30]
-    m["lti_below_30"] = round(default_rate(low), 2)
-    m["lti_at_or_above_30"] = round(default_rate(high), 2)
+    # 2. LTI: sampai 30% vs di atas 30% (klaim: risiko melonjak di atas 30%)
+    low = df[df["loan_percent_income"] <= 0.30]
+    high = df[df["loan_percent_income"] > 0.30]
+    m["lti_up_to_30"] = round(default_rate(low), 2)
+    m["lti_above_30"] = round(default_rate(high), 2)
 
     # 3. Segmen RENT + pendapatan <30k (klaim: segmen #1)
     seg = df[(df["person_home_ownership"] == "RENT") & (df["person_income"] < 30000)]
     m["rent_low_income_rate"] = round(default_rate(seg), 2)
     m["rent_low_income_n"] = len(seg)
 
-    # 4. Riwayat gagal bayar (klaim: ~2x lipat)
+    # 4. Riwayat gagal bayar (klaim: ~2x di semua pinjaman, tetapi hampir sama
+    #    bila hanya membandingkan grade C-G)
     m["prior_default_Y"] = round(
         default_rate(df[df["cb_person_default_on_file"] == "Y"]), 2
     )
     m["prior_default_N"] = round(
         default_rate(df[df["cb_person_default_on_file"] == "N"]), 2
+    )
+
+    cg = df[df["loan_grade"] >= "C"]
+    m["prior_default_Y_cg"] = round(
+        default_rate(cg[cg["cb_person_default_on_file"] == "Y"]), 2
+    )
+    m["prior_default_N_cg"] = round(
+        default_rate(cg[cg["cb_person_default_on_file"] == "N"]), 2
     )
 
     # 5. Grade D-G (klaim: ~15% portofolio, ~42% gagal bayar)
@@ -121,11 +132,13 @@ def main() -> None:
     ))
 
     for label, key in [
-        ("LTI < 30% (%)", "lti_below_30"),
-        ("LTI >= 30% (%)", "lti_at_or_above_30"),
+        ("LTI <= 30% (%)", "lti_up_to_30"),
+        ("LTI > 30% (%)", "lti_above_30"),
         ("RENT + income <30k (%)", "rent_low_income_rate"),
         ("Riwayat gagal Y (%)", "prior_default_Y"),
         ("Riwayat gagal N (%)", "prior_default_N"),
+        ("Riwayat gagal Y, grade C-G (%)", "prior_default_Y_cg"),
+        ("Riwayat gagal N, grade C-G (%)", "prior_default_N_cg"),
         ("Grade D-G: % portofolio", "deg_share_portfolio"),
         ("Grade D-G: % dari gagal bayar", "deg_share_defaults"),
     ]:
@@ -162,7 +175,7 @@ def main() -> None:
         "verdict": "STABIL" if not failed else "TIDAK STABIL",
         "unstable_metrics": failed,
     }
-    Path("data/stability_check.json").write_text(json.dumps(out, indent=2))
+    OUT_JSON.write_text(json.dumps(out, indent=2))
 
 
 if __name__ == "__main__":

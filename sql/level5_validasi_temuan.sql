@@ -18,8 +18,7 @@ SELECT
     ROUND(AVG(loan_int_rate), 2) AS rata_rata_bunga
 FROM credit_risk;
 
--- 10. Di titik LTI mana risiko melonjak? Per 1 poin, tanpa pembulatan bin
---     seperti Query 5b (bin 0,30 di sana mencampur LTI 28% sampai 32%).
+-- 10. Di titik LTI mana risiko melonjak? Lebih rinci dari Query 5b: per 1 poin.
 SELECT
     CAST(ROUND(loan_percent_income * 100) AS INTEGER) AS lti_persen,
     COUNT(*) AS total_pinjaman,
@@ -29,20 +28,6 @@ FROM credit_risk
 WHERE loan_percent_income BETWEEN 0.20 AND 0.40
 GROUP BY lti_persen
 ORDER BY lti_persen;
-
--- 10b. Kelompok LTI yang sama dengan dashboard (batas atas ikut termasuk).
-SELECT
-    CASE WHEN loan_percent_income <= 0.10 THEN '1. 0-10%'
-         WHEN loan_percent_income <= 0.20 THEN '2. 11-20%'
-         WHEN loan_percent_income <= 0.30 THEN '3. 21-30%'
-         WHEN loan_percent_income <= 0.40 THEN '4. 31-40%'
-         ELSE '5. >40%' END AS kelompok_lti,
-    COUNT(*) AS total_pinjaman,
-    SUM(loan_status) AS jumlah_gagal_bayar,
-    ROUND(100.0 * AVG(loan_status), 2) AS default_rate_persen
-FROM credit_risk
-GROUP BY kelompok_lti
-ORDER BY kelompok_lti;
 
 -- 11. Apakah lonjakan LTI berlaku untuk semua status rumah?
 SELECT
