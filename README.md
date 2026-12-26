@@ -2,6 +2,8 @@
 
 Proyek analisis data end-to-end untuk mengidentifikasi kelompok peminjam yang paling berisiko gagal bayar, menggunakan dataset [**Credit Risk Dataset** (Kaggle)](https://www.kaggle.com/datasets/laotse/credit-risk-dataset) yang berisi 32.409 pinjaman setelah pembersihan.
 
+📑 **[Laporan bisnis 10 halaman (PDF)](docs/laporan_bisnis.pdf)** · 📊 **[Dashboard interaktif](https://script.google.com/macros/s/AKfycbyKCTMJhE2ylDZ4no0P_csDjuMttsZsWC6EtzNj2hPJco_MzQ-nRZuXRjXFYIRxh4JC/exec)** · 📝 **[Laporan rinci](docs/kesimpulan_bisnis.md)**
+
 * * *
 
 ## 📌 Latar Belakang Proyek
@@ -16,7 +18,7 @@ Proyek ini bertujuan memetakan tingkat gagal bayar berdasarkan *loan grade*, tuj
 
 ## 🎯 Pertanyaan Bisnis (Business Questions)
 
-Analisis dilakukan secara bertahap menggunakan SQL dalam 4 tingkatan kompleksitas:
+Analisis dilakukan secara bertahap menggunakan SQL dalam 4 tingkatan kompleksitas, lalu temuannya diuji di [Level 5](sql/level5_validasi_temuan.sql):
 
 ### Level 1: Dasar Risiko Kredit (Agregasi & Filter)
 
@@ -72,7 +74,7 @@ Skrip: [`scripts/clean_data.py`](scripts/clean_data.py)
 | Nilai tidak masuk akal (umur di atas 100 tahun, masa kerja di atas 60 tahun) | 7 | Dihapus |
 | `person_emp_length` kosong | 887 | Dibiarkan kosong, tidak diisi |
 | `loan_int_rate` kosong | 3.094 | Dibiarkan kosong, tidak diisi (rata-rata suku bunga dihitung dari baris terisi: 11,02%) |
-| Pendapatan di atas 1 juta | 9 | Dipertahankan, gunakan median untuk pendapatan |
+| Pendapatan di atas 1 juta | 8 | Dipertahankan, gunakan median untuk pendapatan |
 | Kolom baru | 3 | `loan_id`, `age_group`, `income_band` (batas bawah termasuk: pendapatan tepat 30.000 masuk `30-50k`) |
 
 Data kosong tidak diisi dengan rata-rata karena dapat menyesatkan hasil analisis, terutama pada suku bunga yang berkaitan langsung dengan *loan grade*.
@@ -93,6 +95,7 @@ Data kosong tidak diisi dengan rata-rata karena dapat menyesatkan hasil analisis
 ```
 credit-risk-analysis/
 ├── README.md               # Ringkasan portofolio & temuan bisnis
+├── LICENSE                 # Lisensi MIT
 ├── .gitignore              # Konfigurasi proteksi data mentah & lokal
 ├── requirements.txt        # Dependensi Python (pandas)
 ├── data/
@@ -105,13 +108,16 @@ credit-risk-analysis/
 │   ├── level1_dasar.sql
 │   ├── level2_segmentasi.sql
 │   ├── level3_cte_subquery.sql
-│   └── level4_window_function.sql
+│   ├── level4_window_function.sql
+│   └── level5_validasi_temuan.sql  # Pengujian temuan & simulasi kebijakan
 ├── dashboard/
 │   ├── apps-script/
 │   │   ├── Code.gs             # Logika server dashboard
 │   │   └── index.html          # Tampilan dashboard
 │   └── screenshoot_dashboard.jpg   # Tangkapan layar dashboard
 └── docs/
+    ├── laporan_bisnis.pdf      # Laporan bisnis (10 halaman)
+    ├── laporan_bisnis.pptx     # Sumber laporan, bisa diedit
     ├── kesimpulan_bisnis.md    # Laporan analitis & rekomendasi
     └── uji_stabilitas.md       # Hasil uji train/test split (Fase 6)
 ```
@@ -128,7 +134,7 @@ Dashboard dipublikasikan sebagai web app Google Apps Script dan dapat diakses me
 ### 📌 Ringkasan KPI Utama
 
 - **Total Pinjaman**: 32.409
-- **Total Nilai Pinjaman**: $310,9M
+- **Total Nilai Pinjaman**: $310,9 juta
 - **Gagal Bayar**: 7.088 (21,87%)
 - **Rata-rata Suku Bunga**: 11,02%
 
@@ -143,17 +149,21 @@ Dashboard dipublikasikan sebagai web app Google Apps Script dan dapat diakses me
 
 ## 📑 Sintesis Analitis & Rekomendasi Bisnis
 
-Laporan lengkap: 👉 [**Kesimpulan Bisnis & Rekomendasi (docs/kesimpulan_bisnis.md)**](docs/kesimpulan_bisnis.md)
+Versi ringkas: 👉 [**Laporan Bisnis 10 Halaman (PDF)**](docs/laporan_bisnis.pdf) · Versi rinci: [**Kesimpulan Bisnis & Rekomendasi**](docs/kesimpulan_bisnis.md)
 
 - **Temuan 1 — Grade adalah pemisah terkuat**: default rate naik dari 9,96% (grade A) ke 98,44% (grade G), dengan "tepi jurang" antara grade C (20,76%) dan grade D (59,05%). Grade D–G hanya 15% portofolio tetapi menyumbang **42,2% seluruh gagal bayar**.
-- **Temuan 2 — LTI adalah pengungkit risiko kedua**: risiko melonjak dari 21,56% ke 39,52% tepat di titik **LTI 30%**; di atas 30% mayoritas pinjaman gagal bayar (61,93% pada bin 30–40%).
-- **Temuan 3 — Riwayat gagal bayar melipatgandakan risiko 2x**: 37,86% (pernah gagal) vs 18,44% (belum pernah), dan berlaku konsisten di semua grade.
-- **Temuan 4 — Segmen RENT + pendapatan <30k adalah titik terpanas**: default rate **54,39%** — 4,2x lebih tinggi dari pemilik rumah (7,49%).
-- **Temuan 5 — Suku bunga belum mengkompensasi risiko**: grade D–G membebankan bunga 15–20% tetapi default rate-nya 59–98%; kenaikan bunga tidak menutup probabilitas rugi.
+- **Temuan 2 — Risiko melonjak tepat di atas LTI 30%**: default rate 24,11% pada LTI 30%, lalu **68,62%** pada LTI 31%. Lonjakan terbesarnya ada pada penyewa.
+- **Temuan 3 — Riwayat gagal bayar tidak menambah risiko pada grade yang sama**: di seluruh portofolio tampak 2,1x lipat (37,86% vs 18,44%), tetapi di grade C–G hasilnya hampir sama (37,86% vs 38,58%). Grade A dan B tidak punya peminjam dengan riwayat gagal bayar.
+- **Temuan 4 — Segmen RENT + pendapatan <30k adalah titik terpanas**: default rate **54,39%**, atau 7,3x pemilik rumah (7,49%).
+- **Temuan 5 — Suku bunga tampaknya sulit menutup risiko grade D–G**: bunga rata-ratanya 15,9%, sedangkan default rate-nya 61,2%. Kepastiannya perlu data tenor dan nilai kerugian.
 
-**Rekomendasi prioritas** (9 rekomendasi lengkap di laporan): tegakkan batas **LTI maksimal 30%**, tinjau ulang penyaluran **grade D–G**, wajibkan verifikasi ekstra untuk **RENT + <30k**, dan gunakan **skor risiko gabungan** (grade + riwayat gagal + LTI) untuk *risk-based pricing*.
+**Simulasi:** menolak pinjaman dengan LTI di atas 30% atau grade D–G menurunkan default rate dari 21,87% menjadi **8,48%**, tetapi 11,4% pinjaman lancar ikut tertolak.
 
-> **Uji stabilitas (Fase 6):** seluruh temuan di atas diuji ulang dengan *train/test split* 70/30 — **14 dari 15 metrik kunci terbukti stabil**, termasuk selisih LTI (~50 poin) dan rasio riwayat gagal (2,0x). Rincian di [**docs/uji_stabilitas.md**](docs/uji_stabilitas.md).
+**Rekomendasi prioritas** (9 rekomendasi lengkap di laporan rinci): tegakkan batas **LTI maksimal 30%** mulai dari penyewa, tinjau ulang penyaluran **grade D–G**, wajibkan verifikasi ekstra untuk **RENT + <30k**, dan gunakan **skor risiko gabungan** (grade + LTI + status rumah) untuk *risk-based pricing*.
+
+> **Uji stabilitas (Fase 6):** metrik kunci dibandingkan dengan *train/test split* 70/30, dan **14 dari 15 metrik stabil**. Uji ini mengukur konsistensi antar sampel acak, bukan sebab-akibat. Rincian di [**docs/uji_stabilitas.md**](docs/uji_stabilitas.md).
+
+> **Batas data:** beberapa pola terlalu sempurna untuk data nyata (misalnya 2.339 dari 2.339 penyewa dengan LTI di atas 30% gagal bayar), jadi dataset ini mungkin sebagian disimulasikan.
 
 * * *
 
@@ -171,7 +181,7 @@ Laporan lengkap: 👉 [**Kesimpulan Bisnis & Rekomendasi (docs/kesimpulan_bisnis
 3. **Jalankan Pembersihan Data & Pembuatan Database**:
 
    ```
-   pip install pandas
+   pip install -r requirements.txt
    python scripts/clean_data.py
    ```
 
@@ -183,6 +193,7 @@ Laporan lengkap: 👉 [**Kesimpulan Bisnis & Rekomendasi (docs/kesimpulan_bisnis
    - `sql/level2_segmentasi.sql`
    - `sql/level3_cte_subquery.sql`
    - `sql/level4_window_function.sql`
+   - `sql/level5_validasi_temuan.sql`
 
 5. **Uji Stabilitas Temuan** (opsional):
 
@@ -199,7 +210,7 @@ Laporan lengkap: 👉 [**Kesimpulan Bisnis & Rekomendasi (docs/kesimpulan_bisnis
 - ✅ **Fase 0: Persiapan Proyek & Repositori Git**
 - ✅ **Fase 1: Pemahaman Data & Rumusan Masalah Bisnis**
 - ✅ **Fase 2: Pembersihan Data & Pembuatan Database SQLite (Python)**
-- ✅ **Fase 3: Eksplorasi & Analisis Data Menggunakan SQL (Level 1-4)**
+- ✅ **Fase 3: Eksplorasi & Analisis Data Menggunakan SQL (Level 1-5)**
 - ✅ **Fase 4: Perancangan Dashboard Interaktif (Google Apps Script)**
 - ✅ **Fase 5: Sintesis Temuan & Rekomendasi Bisnis**
 - ✅ **Fase 6: Finalisasi & Publikasi Portofolio**

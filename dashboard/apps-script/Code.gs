@@ -6,7 +6,7 @@
  *  server, lalu mengirim payload ringkas (< 20 KB) ke frontend.
  *
  *  Sumber data : sheet "credit_risk_clean" (32.409 baris x 15 kolom)
- *  Output      : KPI, default rate per grade/intent/DTI, risk matrix
+ *  Output      : KPI, default rate per grade/intent/LTI, risk matrix
  *                (home ownership x income band), opsi filter.
  *
  *  Deploy      : Deploy > New deployment > Web app
@@ -21,7 +21,7 @@ const CONFIG = Object.freeze({
   SHEET_NAME: 'credit_risk_clean',
   CACHE_TTL_SECONDS: 300, // cache hasil agregasi (5 menit)
   MEMORY_TTL_MS: 60 * 1000, // cache baris mentah di memori instance warm
-  CACHE_VERSION: 'v3' // ubah angka ini untuk memaksa hitung ulang setelah perbaikan
+  CACHE_VERSION: 'v4' // ubah angka ini untuk memaksa hitung ulang setelah perbaikan
 });
 
 const COLUMNS = Object.freeze({
@@ -53,12 +53,12 @@ const INTENT_ORDER = [
   'PERSONAL',
   'VENTURE'
 ];
-const DTI_TIERS = [
-  { key: '<10%', label: '< 10%' },
-  { key: '10-19%', label: '10–19%' },
-  { key: '20-29%', label: '20–29%' },
-  { key: '30-39%', label: '30–39%' },
-  { key: '40%+', label: '≥ 40%' }
+const LTI_TIERS = [
+  { key: '0-10%', label: '0–10%' },
+  { key: '11-20%', label: '11–20%' },
+  { key: '21-30%', label: '21–30%' },
+  { key: '31-40%', label: '31–40%' },
+  { key: '>40%', label: '> 40%' }
 ];
 
 /** Cache in-memory (bertahan selama instance Apps Script masih warm). */
@@ -211,6 +211,7 @@ function loadRows_(sheet) {
       grade: toText_(v[idx.grade]),
       amount: toNumber_(v[idx.amount]) || 0,
       rate: toNumber_(v[idx.rate]),
+      rateIsDate: v[idx.rate] instanceof Date,
       status: status,
       pct: toNumber_(v[idx.pct]),
       band: toText_(v[idx.band]) || 'Unknown'
@@ -244,8 +245,8 @@ function buildDashboard_(rows, filters) {
     addGroup_(current.grade, row.grade, row);
     addGroup_(current.intent, row.intent, row);
 
-    const tier = dtiTier_(row.pct);
-    if (tier) addGroup_(current.dti, tier, row);
+    const tier = ltiTier_(row.pct);
+    if (tier) addGroup_(current.lti, tier, row);
 
     addGroup_(current.matrix, row.home + '|' + row.band, row);
   }
@@ -265,17 +266,20 @@ function buildDashboard_(rows, filters) {
     intent: finalizeOrdered_(current.intent, INTENT_ORDER).sort(function (a, b) {
       return b.rate - a.rate || b.loans - a.loans;
     }),
-    dti: finalizeOrdered_(current.dti, DTI_TIERS.map(function (t) { return t.key; })),
+    lti: finalizeOrdered_(current.lti, LTI_TIERS.map(function (t) { return t.key; })),
     matrix: buildMatrix_(current.matrix),
     options: {
       grades: GRADE_ORDER,
       homes: HOME_ORDER,
       intents: INTENT_ORDER,
       incomeBands: INCOME_ORDER,
-      dtiTiers: DTI_TIERS
+      ltiTiers: LTI_TIERS
     },
     coverage: {
       rateMissing: current.total.loans - current.total.rateCount,
+      // > 0 berarti Google Sheets mengubah angka seperti 10.2 menjadi tanggal.
+      // Perbaiki dengan locale United States, lalu impor ulang CSV.
+      rateAsDate: current.total.rateAsDate,
       pctMissing: current.total.loans - current.total.pctCount
     }
   };
@@ -288,6 +292,7 @@ function emptyStats_() {
     amount: 0,
     rateSum: 0,
     rateCount: 0,
+    rateAsDate: 0,
     pctSum: 0,
     pctCount: 0,
     highRisk: 0
@@ -295,7 +300,7 @@ function emptyStats_() {
 }
 
 function emptyAccumulator_() {
-  return { total: emptyStats_(), grade: {}, intent: {}, dti: {}, matrix: {} };
+  return { total: emptyStats_(), grade: {}, intent: {}, lti: {}, matrix: {} };
 }
 
 function addStats_(stats, row) {
@@ -308,10 +313,12 @@ function addStats_(stats, row) {
     stats.rateCount += 1;
   }
 
+  if (row.rateIsDate) stats.rateAsDate += 1;
+
   if (row.pct !== null && isFinite(row.pct)) {
     stats.pctSum += row.pct;
     stats.pctCount += 1;
-    if (row.pct >= 0.30) stats.highRisk += 1;
+    if (Math.round(row.pct * 100) > 30) stats.highRisk += 1;
   }
 }
 
@@ -329,7 +336,7 @@ function kpiFrom_(stats) {
     defaultRate: round2_(stats.loans ? (stats.defaults / stats.loans) * 100 : 0),
     avgRate: round2_(stats.rateCount ? stats.rateSum / stats.rateCount : 0),
     avgLoan: Math.round(stats.loans ? stats.amount / stats.loans : 0),
-    avgDti: round2_(stats.pctCount ? (stats.pctSum / stats.pctCount) * 100 : 0),
+    avgLti: round2_(stats.pctCount ? (stats.pctSum / stats.pctCount) * 100 : 0),
     highRiskShare: round2_(stats.pctCount ? (stats.highRisk / stats.pctCount) * 100 : 0)
   };
 }
@@ -408,13 +415,16 @@ function matches_(row, filters) {
   return true;
 }
 
-function dtiTier_(pct) {
+function ltiTier_(pct) {
   if (pct === null || !isFinite(pct) || pct < 0) return null;
-  if (pct < 0.10) return '<10%';
-  if (pct < 0.20) return '10-19%';
-  if (pct < 0.30) return '20-29%';
-  if (pct < 0.40) return '30-39%';
-  return '40%+';
+  // LTI di sumber dibulatkan ke 2 desimal. Batas atas ikut termasuk, karena
+  // lonjakan risiko baru terjadi di atas 30% (tepat 30% masih 24,1%).
+  const points = Math.round(pct * 100);
+  if (points <= 10) return '0-10%';
+  if (points <= 20) return '11-20%';
+  if (points <= 30) return '21-30%';
+  if (points <= 40) return '31-40%';
+  return '>40%';
 }
 
 function toNumber_(value) {

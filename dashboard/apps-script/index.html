@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Credit Risk Intelligence — Portfolio Dashboard</title>
-<meta name="description" content="Dashboard interaktif analisis risiko kredit portofolio pinjaman: default rate per grade, tujuan pinjaman, beban cicilan, dan profil peminjam." />
+<meta name="description" content="Dashboard interaktif analisis risiko kredit portofolio pinjaman: default rate per grade, tujuan pinjaman, rasio pinjaman terhadap pendapatan, dan profil peminjam." />
 
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -300,7 +300,7 @@
       </h1>
       <p class="mt-3 text-sm leading-relaxed text-slate-400">
         Membaca <span class="font-semibold text-slate-200">32.409 pinjaman</span> untuk menemukan di mana risiko benar-benar menumpuk —
-        per grade, tujuan, beban cicilan, dan profil peminjam.
+        per grade, tujuan, rasio pinjaman terhadap pendapatan, dan profil peminjam.
       </p>
     </div>
 
@@ -490,9 +490,10 @@
         <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.05] pt-3">
           <p class="text-[10px] text-slate-500">Garis putus-putus = default rate portofolio <span id="gradeBench" class="font-mono text-slate-400">—</span>.</p>
           <div class="flex items-center gap-3 text-[10px] text-slate-500">
-            <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-sm bg-teal-400"></span>Rendah</span>
-            <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-sm bg-amber-400"></span>Sedang</span>
-            <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-sm bg-rose-400"></span>Tinggi</span>
+            <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-sm bg-teal-400"></span>&lt; 15%</span>
+            <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-sm bg-amber-400"></span>15–25%</span>
+            <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-sm bg-orange-400"></span>25–45%</span>
+            <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-sm bg-rose-400"></span>≥ 45%</span>
           </div>
         </div>
       </section>
@@ -514,20 +515,20 @@
         </div>
       </section>
 
-      <!-- 3. DTI -->
+      <!-- 3. LTI -->
       <section class="panel p-5 xl:col-span-5">
         <header class="flex items-start justify-between gap-4">
           <div>
-            <h2 class="text-[15px] font-bold tracking-tight text-white">Default rate per beban cicilan</h2>
-            <p class="mt-1 text-[11px] leading-relaxed text-slate-500">Loan-to-income (DTI) tier — titik bahaya di atas 30%.</p>
+            <h2 class="text-[15px] font-bold tracking-tight text-white">Default rate per rasio pinjaman (LTI)</h2>
+            <p class="mt-1 text-[11px] leading-relaxed text-slate-500">Loan-to-Income = jumlah pinjaman ÷ pendapatan tahunan. Risiko melonjak di atas 30%.</p>
           </div>
-          <span class="shrink-0 rounded-lg border border-rose-400/20 bg-rose-400/[0.07] px-2 py-1 font-mono text-[10px] text-rose-300">≥ 30%</span>
+          <span class="shrink-0 rounded-lg border border-rose-400/20 bg-rose-400/[0.07] px-2 py-1 font-mono text-[10px] text-rose-300">&gt; 30%</span>
         </header>
         <div class="chart-frame mt-5 h-[290px] sm:h-[310px]">
-          <canvas id="dtiChart" role="img" aria-label="Grafik batang default rate per tier beban cicilan"></canvas>
+          <canvas id="ltiChart" role="img" aria-label="Grafik batang default rate per rasio pinjaman terhadap pendapatan"></canvas>
         </div>
         <div class="mt-4 border-t border-white/[0.05] pt-3">
-          <p id="dtiNote" class="text-[10px] leading-relaxed text-slate-500">—</p>
+          <p id="ltiNote" class="text-[10px] leading-relaxed text-slate-500">—</p>
         </div>
       </section>
 
@@ -610,12 +611,12 @@
 
   const GRADE_LABELS = { A: 'Grade A', B: 'Grade B', C: 'Grade C', D: 'Grade D', E: 'Grade E', F: 'Grade F', G: 'Grade G' };
 
-  const DTI_LABELS = {
-    '<10%': '< 10%',
-    '10-19%': '10–19%',
-    '20-29%': '20–29%',
-    '30-39%': '30–39%',
-    '40%+': '≥ 40%'
+  const LTI_LABELS = {
+    '0-10%': '0–10%',
+    '11-20%': '11–20%',
+    '21-30%': '21–30%',
+    '31-40%': '31–40%',
+    '>40%': '> 40%'
   };
 
   const COLOR = {
@@ -653,9 +654,9 @@
 
   function moneyCompact(value) {
     const n = Number(value) || 0;
-    if (n >= 1e9) return '$' + nf1.format(n / 1e9) + 'B';
-    if (n >= 1e6) return '$' + nf1.format(n / 1e6) + 'M';
-    if (n >= 1e3) return '$' + nf1.format(n / 1e3) + 'K';
+    if (n >= 1e9) return '$' + nf1.format(n / 1e9) + ' miliar';
+    if (n >= 1e6) return '$' + nf1.format(n / 1e6) + ' jt';
+    if (n >= 1e3) return '$' + nf1.format(n / 1e3) + ' rb';
     return '$' + nf0.format(n);
   }
 
@@ -876,7 +877,7 @@
 
     renderGradeChart(data);
     renderIntentChart(data);
-    renderDtiChart(data);
+    renderLtiChart(data);
     renderMatrix(data);
     renderTakeaways(data);
   }
@@ -964,6 +965,8 @@
     document.getElementById('kpiRateMeta').textContent =
       kpi.loans === 0
         ? 'Tidak ada pinjaman pada filter ini'
+        : data.coverage.rateAsDate > 0
+          ? num(data.coverage.rateAsDate) + ' suku bunga terbaca sebagai tanggal, impor ulang data'
         : data.coverage.rateMissing > 0
           ? 'Excl. ' + num(data.coverage.rateMissing) + ' suku bunga kosong'
           : 'Seluruh pinjaman memiliki suku bunga';
@@ -1267,24 +1270,26 @@
   }
 
   /* =======================================================================
-   *  CHART 3 — DEFAULT RATE PER DTI TIER
+   *  CHART 3 — DEFAULT RATE PER LTI TIER
    * ===================================================================== */
 
-  function renderDtiChart(data) {
-    destroyChart('dti');
-    const canvas = document.getElementById('dtiChart');
+  function renderLtiChart(data) {
+    destroyChart('lti');
+    const canvas = document.getElementById('ltiChart');
     if (!canvas) return;
 
-    const rows = data.dti;
-    const labels = rows.map(function (r) { return DTI_LABELS[r.key] || r.key; });
+    const rows = data.lti;
+    const labels = rows.map(function (r) { return LTI_LABELS[r.key] || r.key; });
     const rates = rows.map(function (r) { return r.rate; });
     const max = niceMax(Math.max.apply(null, rates.concat([data.kpi.defaultRate])));
 
     const annotations = {};
+    // Filter bisa menghilangkan sebagian tier, jadi posisi kotak dihitung.
+    const firstHigh = rows.findIndex(function (r) { return r.key === '31-40%' || r.key === '>40%'; });
     if (Chart.registry.plugins.get('annotation')) {
-      annotations.danger = {
+      if (firstHigh !== -1) annotations.danger = {
         type: 'box',
-        xMin: 2.5,
+        xMin: firstHigh - 0.5,
         xMax: rows.length - 0.5,
         yMin: 0,
         yMax: max,
@@ -1303,7 +1308,7 @@
       };
     }
 
-    state.charts.dti = new Chart(canvas.getContext('2d'), {
+    state.charts.lti = new Chart(canvas.getContext('2d'), {
       type: 'bar',
       data: {
         labels: labels,
@@ -1329,7 +1334,7 @@
           legend: { display: false },
           tooltip: tooltipBase({
             callbacks: {
-              title: function (items) { return 'DTI ' + items[0].label; },
+              title: function (items) { return 'LTI ' + items[0].label; },
               label: function (ctx) {
                 const row = rows[ctx.dataIndex];
                 return [
@@ -1359,15 +1364,15 @@
       }
     });
 
-    const low = findTier(rows, '20-29%');
-    const high = findTier(rows, '30-39%');
+    const low = findTier(rows, '21-30%');
+    const high = findTier(rows, '31-40%');
     if (low && high) {
-      document.getElementById('dtiNote').innerHTML =
+      document.getElementById('ltiNote').innerHTML =
         'Tipping point: default melompat dari <span class="font-mono text-amber-300">' + pct(low.rate, 1) +
-        '</span> (20–29%) menjadi <span class="font-mono text-rose-300">' + pct(high.rate, 1) +
-        '</span> (30–39%) — ' + nf1.format(high.rate / Math.max(low.rate, 0.01)) + '× lebih tinggi.';
+        '</span> (21–30%) menjadi <span class="font-mono text-rose-300">' + pct(high.rate, 1) +
+        '</span> (31–40%) — ' + nf1.format(high.rate / Math.max(low.rate, 0.01)) + '× lebih tinggi.';
     } else {
-      document.getElementById('dtiNote').textContent = 'Default rate naik tajam ketika beban cicilan melewati 30% pendapatan.';
+      document.getElementById('ltiNote').textContent = 'Default rate naik tajam ketika pinjaman melewati 30% dari pendapatan tahunan.';
     }
   }
 
@@ -1478,17 +1483,17 @@
       });
     }
 
-    const low = findTier(data.dti, '20-29%');
-    const high = findTier(data.dti, '30-39%');
+    const low = findTier(data.lti, '21-30%');
+    const high = findTier(data.lti, '31-40%');
     const tippingValid = low && high && low.loans >= 30 && high.loans >= 30 && high.rate > low.rate + 1;
 
     if (tippingValid) {
       items.push({
         tone: 'amber',
-        kicker: 'Tipping point DTI',
+        kicker: 'Tipping point LTI',
         title: pct(low.rate, 1) + ' → ' + pct(high.rate, 1),
         body: 'Default rate melompat ' + nf1.format(high.rate / Math.max(low.rate, 0.01)) +
-          '× saat beban cicilan melewati 30% dari pendapatan bulanan.'
+          '× saat pinjaman melewati 30% dari pendapatan tahunan.'
       });
     } else if (data.intent.length >= 2) {
       const top = data.intent[0];
